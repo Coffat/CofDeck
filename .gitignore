@@ -1,0 +1,35 @@
+# Android / Gradle
+.gradle/
+**/build/
+local.properties
+*.hprof
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Xcode / SwiftPM
+.build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.xcodeproj/xcuserdata/
+
+# Local secrets and signing
+.env
+.env.*
+*.p12
+*.key
+*.mobileprovision
+
+# OS/editor
+.DS_Store
+.idea/
+.vscode/
+.kotlin/
+
+# Build & release artifacts
+dist/
+*.app
+*.apk
+*.idsig
+*.zip
