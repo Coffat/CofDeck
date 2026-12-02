@@ -1,0 +1,34 @@
+{
+  "outfits": [
+    {
+      "outfitId": "default",
+      "displayName": "Mocha Cozy",
+      "file": "kofi_outfits/default.webp"
+    },
+    {
+      "outfitId": "glasses",
+      "displayName": "Coding Glasses",
+      "file": "kofi_outfits/glasses.webp"
+    },
+    {
+      "outfitId": "sunglasses",
+      "displayName": "Cool Shades",
+      "file": "kofi_outfits/sunglasses.webp"
+    },
+    {
+      "outfitId": "headphones",
+      "displayName": "Focus Audio",
+      "file": "kofi_outfits/headphones.webp"
+    },
+    {
+      "outfitId": "hoodie",
+      "displayName": "Cozy Hoodie",
+      "file": "kofi_outfits/hoodie.webp"
+    },
+    {
+      "outfitId": "nightcap",
+      "displayName": "Night Owl",
+      "file": "kofi_outfits/nightcap.webp"
+    }
+  ]
+}
