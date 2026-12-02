@@ -1,0 +1,373 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cofdeck.local/protocol/dashboard-messages.schema.json",
+  "title": "CofDeck v1 dashboard and pairing message envelopes",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["protocolVersion", "schemaVersion", "messageId", "type", "sentAt", "payload"],
+  "properties": {
+    "protocolVersion": { "type": "string", "const": "1.0" },
+    "schemaVersion": { "type": "integer", "const": 1 },
+    "messageId": { "type": "string", "format": "uuid" },
+    "type": {
+      "enum": [
+        "pairing.hello",
+        "pairing.challenge",
+        "pairing.approved",
+        "action.result",
+        "system.snapshot",
+        "capabilities.snapshot",
+        "connection.heartbeat",
+        "agent.sessions",
+        "auth.authenticate",
+        "snapshot.request",
+        "connection.revoked",
+        "gateway.error",
+        "apps.catalog",
+        "app.icon.request",
+        "app.icon",
+        "deck.config",
+        "deck.update"
+      ]
+    },
+    "sentAt": { "type": "string", "format": "date-time" },
+    "sessionId": { "type": ["string", "null"], "minLength": 1, "maxLength": 128 },
+    "sequence": { "type": ["integer", "null"], "minimum": 0 },
+    "payload": { "type": "object" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "type": { "const": "pairing.hello" } }, "required": ["type"] },
+      "then": { "properties": { "payload": { "$ref": "#/$defs/pairingHelloPayload" } } }
+    },
+    {
+      "if": { "properties": { "type": { "const": "pairing.challenge" } }, "required": ["type"] },
+      "then": { "properties": { "payload": { "$ref": "#/$defs/pairingChallengePayload" } } }
+    },
+    {
+      "if": { "properties": { "type": { "const": "pairing.approved" } }, "required": ["type"] },
+      "then": { "properties": { "payload": { "$ref": "#/$defs/pairingApprovedPayload" } } }
+    },
+    {
+      "if": { "properties": { "type": { "const": "action.result" } }, "required": ["type"] },
+      "then": { "properties": { "payload": { "$ref": "#/$defs/actionResultPayload" } } }
+    },
+    {
+      "if": { "properties": { "type": { "const": "system.snapshot" } }, "required": ["type"] },
+      "then": { "properties": { "payload": { "$ref": "#/$defs/systemSnapshotPayload" } } }
+    },
+    {
+      "if": { "properties": { "type": { "const": "capabilities.snapshot" } }, "required": ["type"] },
+      "then": { "properties": { "payload": { "$ref": "#/$defs/capabilitiesSnapshotPayload" } } }
+    },
+    {
+      "if": { "properties": { "type": { "const": "connection.heartbeat" } }, "required": ["type"] },
+      "then": { "properties": { "payload": { "$ref": "#/$defs/connectionHeartbeatPayload" } } }
+    },
+    {
+      "if": { "properties": { "type": { "const": "agent.sessions" } }, "required": ["type"] },
+      "then": { "properties": { "payload": { "$ref": "#/$defs/agentSessionsPayload" } } }
+    },
+    {
+      "if": { "properties": { "type": { "const": "auth.authenticate" } }, "required": ["type"] },
+      "then": { "properties": { "payload": { "$ref": "#/$defs/gatewayAuthenticatePayload" } } }
+    },
+    {
+      "if": { "properties": { "type": { "const": "snapshot.request" } }, "required": ["type"] },
+      "then": { "properties": { "payload": { "$ref": "#/$defs/gatewayEmptyPayload" } } }
+    },
+    {
+      "if": { "properties": { "type": { "const": "connection.revoked" } }, "required": ["type"] },
+      "then": { "properties": { "payload": { "$ref": "#/$defs/gatewayErrorPayload" } } }
+    },
+    {
+      "if": { "properties": { "type": { "const": "gateway.error" } }, "required": ["type"] },
+      "then": { "properties": { "payload": { "$ref": "#/$defs/gatewayErrorPayload" } } }
+    },
+    {
+      "if": { "properties": { "type": { "const": "apps.catalog" } }, "required": ["type"] },
+      "then": { "properties": { "payload": { "$ref": "#/$defs/appsCatalogPayload" } } }
+    },
+    {
+      "if": { "properties": { "type": { "const": "app.icon.request" } }, "required": ["type"] },
+      "then": { "properties": { "payload": { "$ref": "#/$defs/appIconRequestPayload" } } }
+    },
+    {
+      "if": { "properties": { "type": { "const": "app.icon" } }, "required": ["type"] },
+      "then": { "properties": { "payload": { "$ref": "#/$defs/appIconPayload" } } }
+    },
+    {
+      "if": { "properties": { "type": { "const": "deck.config" } }, "required": ["type"] },
+      "then": { "properties": { "payload": { "$ref": "#/$defs/deckConfigPayload" } } }
+    },
+    {
+      "if": { "properties": { "type": { "const": "deck.update" } }, "required": ["type"] },
+      "then": { "properties": { "payload": { "$ref": "#/$defs/deckConfigPayload" } } }
+    }
+  ],
+  "$defs": {
+    "actionId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(\\.[a-z][a-z0-9]*)+$",
+      "maxLength": 96
+    },
+    "fingerprintSha256": {
+      "type": "string",
+      "pattern": "^([0-9A-Fa-f]{2}:){31}[0-9A-Fa-f]{2}$|^[0-9A-Fa-f]{64}$"
+    },
+    "pairingHelloPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["deviceId", "deviceName", "platform", "appVersion"],
+      "properties": {
+        "deviceId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "deviceName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "platform": { "enum": ["android", "macos", "ios"] },
+        "appVersion": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "pairingCode": { "type": ["string", "null"], "pattern": "^[0-9]{6}$" },
+        "nonce": { "type": ["string", "null"], "minLength": 16, "maxLength": 128 }
+      }
+    },
+    "pairingChallengePayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["challengeId", "serverId", "serverName", "nonce", "tlsFingerprintSha256", "expiresAt"],
+      "properties": {
+        "challengeId": { "type": "string", "format": "uuid" },
+        "serverId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "serverName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "nonce": { "type": "string", "minLength": 16, "maxLength": 128 },
+        "tlsFingerprintSha256": { "$ref": "#/$defs/fingerprintSha256" },
+        "expiresAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "pairingApprovedPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["deviceId", "sessionId", "deviceToken", "serverId", "serverName", "tlsFingerprintSha256", "approvedAt"],
+      "properties": {
+        "deviceId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "sessionId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "deviceToken": { "type": "string", "minLength": 16, "maxLength": 512 },
+        "serverId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "serverName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "tlsFingerprintSha256": { "$ref": "#/$defs/fingerprintSha256" },
+        "approvedAt": { "type": "string", "format": "date-time" },
+        "grantedScopes": {
+          "type": "array",
+          "maxItems": 32,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1, "maxLength": 64 }
+        }
+      }
+    },
+    "actionResultPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["requestId", "actionId", "state", "resultCode", "message"],
+      "properties": {
+        "requestId": { "type": "string", "format": "uuid" },
+        "actionId": { "$ref": "#/$defs/actionId" },
+        "state": { "enum": ["rejected", "running", "succeeded", "failed", "cancelled", "timed_out"] },
+        "resultCode": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "message": { "type": "string", "maxLength": 512 },
+        "observedAt": { "type": ["string", "null"], "format": "date-time" }
+      }
+    },
+    "systemSnapshotPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["memoryUsedBytes", "memoryTotalBytes", "thermalState", "observedAt"],
+      "properties": {
+        "hostName": { "type": ["string", "null"], "minLength": 1, "maxLength": 80 },
+        "cpuUsagePercent": { "type": ["number", "null"], "minimum": 0, "maximum": 100 },
+        "memoryUsedBytes": { "type": "integer", "minimum": 0 },
+        "memoryTotalBytes": { "type": "integer", "exclusiveMinimum": 0 },
+        "batteryPercent": { "type": ["number", "null"], "minimum": 0, "maximum": 100 },
+        "isCharging": { "type": ["boolean", "null"] },
+        "thermalState": { "enum": ["nominal", "fair", "serious", "critical", "unknown"] },
+        "networkDownBytesPerSec": { "type": ["number", "null"], "minimum": 0 },
+        "networkUpBytesPerSec": { "type": ["number", "null"], "minimum": 0 },
+        "observedAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "workspaceSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["workspaceId", "label"],
+      "properties": {
+        "workspaceId": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,47}$" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "activeProfileId": { "type": ["string", "null"], "pattern": "^[a-z][a-z0-9-]{0,47}$" },
+        "branchName": { "type": ["string", "null"], "maxLength": 120 }
+      }
+    },
+    "promptSnippet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["snippetId", "title", "body"],
+      "properties": {
+        "snippetId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "body": { "type": "string", "minLength": 1, "maxLength": 20000 }
+      }
+    },
+    "capabilitiesSnapshotPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["observedAt", "supportedActionIds", "providerObservations", "agentSessions"],
+      "properties": {
+        "observedAt": { "type": "string", "format": "date-time" },
+        "supportedActionIds": {
+          "type": "array",
+          "maxItems": 64,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/actionId" }
+        },
+        "providerObservations": {
+          "type": "array",
+          "maxItems": 16,
+          "items": { "$ref": "observations.schema.json#/$defs/providerObservation" }
+        },
+        "agentSessions": {
+          "type": "array",
+          "maxItems": 64,
+          "items": { "$ref": "observations.schema.json#/$defs/agentSessionObservation" }
+        },
+        "workspaces": {
+          "type": "array",
+          "maxItems": 32,
+          "items": { "$ref": "#/$defs/workspaceSummary" }
+        },
+        "promptSnippets": {
+          "type": "array",
+          "maxItems": 64,
+          "items": { "$ref": "#/$defs/promptSnippet" }
+        }
+      }
+    },
+    "connectionHeartbeatPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["observedAt", "connectionState"],
+      "properties": {
+        "observedAt": { "type": "string", "format": "date-time" },
+        "connectionState": { "enum": ["disconnected", "pairing_required", "connecting", "connected", "stale"] },
+        "uptimeSeconds": { "type": ["integer", "null"], "minimum": 0 }
+      }
+    },
+    "agentSessionsPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["observedAt", "sessions"],
+      "properties": {
+        "observedAt": { "type": "string", "format": "date-time" },
+        "sessions": {
+          "type": "array",
+          "maxItems": 64,
+          "items": { "$ref": "observations.schema.json#/$defs/agentSessionObservation" }
+        }
+      }
+    },
+    "gatewayAuthenticatePayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["deviceId", "timestamp", "nonce"],
+      "properties": {
+        "deviceId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "signature": { "type": ["string", "null"], "minLength": 1, "maxLength": 512 },
+        "token": { "type": ["string", "null"], "minLength": 1, "maxLength": 512 },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "nonce": { "type": "string", "minLength": 1, "maxLength": 128 }
+      }
+    },
+    "gatewayEmptyPayload": {
+      "type": "object",
+      "additionalProperties": false
+    },
+    "gatewayErrorPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["observedAt", "code", "message"],
+      "properties": {
+        "observedAt": { "type": "string", "format": "date-time" },
+        "code": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "message": { "type": "string", "maxLength": 512 }
+      }
+    },
+    "macAppCatalogItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["bundleId", "displayName", "iconHash"],
+      "properties": {
+        "bundleId": { "type": "string", "minLength": 1, "maxLength": 255 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "iconHash": { "type": "string", "minLength": 1, "maxLength": 128 }
+      }
+    },
+    "appsCatalogPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["observedAt", "chunkIndex", "totalChunks", "apps"],
+      "properties": {
+        "observedAt": { "type": "string", "format": "date-time" },
+        "chunkIndex": { "type": "integer", "minimum": 0 },
+        "totalChunks": { "type": "integer", "minimum": 1 },
+        "apps": {
+          "type": "array",
+          "maxItems": 64,
+          "items": { "$ref": "#/$defs/macAppCatalogItem" }
+        }
+      }
+    },
+    "appIconRequestPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["bundleId"],
+      "properties": {
+        "bundleId": { "type": "string", "minLength": 1, "maxLength": 255 }
+      }
+    },
+    "appIconPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["bundleId", "iconHash", "format", "width", "height", "base64Data"],
+      "properties": {
+        "bundleId": { "type": "string", "minLength": 1, "maxLength": 255 },
+        "iconHash": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "format": { "enum": ["png", "jpeg", "webp"] },
+        "width": { "type": "integer", "minimum": 1, "maximum": 512 },
+        "height": { "type": "integer", "minimum": 1, "maximum": 512 },
+        "base64Data": { "type": "string", "minLength": 1, "maxLength": 15000 }
+      }
+    },
+    "deckTile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tileId", "label", "actionId", "arguments", "iconBundleId"],
+      "properties": {
+        "tileId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "label": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "actionId": { "$ref": "#/$defs/actionId" },
+        "arguments": {
+          "type": "object",
+          "additionalProperties": { "type": "string", "maxLength": 2048 }
+        },
+        "iconBundleId": { "type": ["string", "null"], "minLength": 1, "maxLength": 255 }
+      }
+    },
+    "deckConfigPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["updatedAt", "tiles"],
+      "properties": {
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "tiles": {
+          "type": "array",
+          "maxItems": 24,
+          "items": { "$ref": "#/$defs/deckTile" }
+        }
+      }
+    }
+  }
+}

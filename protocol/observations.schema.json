@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cofdeck.local/protocol/observations.schema.json",
+  "title": "CofDeck read-only provider and agent observations",
+  "oneOf": [
+    { "$ref": "#/$defs/providerObservation" },
+    { "$ref": "#/$defs/agentSessionObservation" }
+  ],
+  "$defs": {
+    "providerObservation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["providerId", "productId", "sourceKind", "status", "observedAt", "windows"],
+      "properties": {
+        "providerId": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,47}$" },
+        "productId": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "sourceKind": { "enum": ["official_api", "supported_cli", "local_supported_interface", "manual"] },
+        "status": { "enum": ["available", "unsupported", "deferred", "authentication_required", "unavailable", "rate_limited", "error"] },
+        "observedAt": { "type": "string", "format": "date-time" },
+        "staleAfter": { "type": ["string", "null"], "format": "date-time" },
+        "safeErrorCode": { "type": ["string", "null"], "pattern": "^[A-Z][A-Z0-9_]{0,63}$" },
+        "windows": { "type": "array", "maxItems": 32, "items": { "$ref": "#/$defs/quotaWindow" } }
+      }
+    },
+    "quotaWindow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["windowId", "label", "metricKind", "unit"],
+      "properties": {
+        "windowId": { "type": "string", "minLength": 1, "maxLength": 96 },
+        "label": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "metricKind": { "enum": ["subscription_allowance", "api_rate_limit", "api_billing", "context_window", "token_usage", "credit_balance"] },
+        "used": { "type": ["number", "null"], "minimum": 0 },
+        "limit": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "reportedPercent": { "type": ["number", "null"], "minimum": 0, "maximum": 100 },
+        "unit": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "resetsAt": { "type": ["string", "null"], "format": "date-time" }
+      }
+    },
+    "agentSessionObservation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sessionId", "providerId", "sourceKind", "state", "updatedAt", "confidence"],
+      "properties": {
+        "sessionId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "providerId": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,47}$" },
+        "sourceKind": { "enum": ["official_api", "supported_cli", "local_supported_interface", "manual"] },
+        "state": { "enum": ["working", "waiting", "completed", "failed", "unknown"] },
+        "projectLabel": { "type": ["string", "null"], "maxLength": 80 },
+        "startedAt": { "type": ["string", "null"], "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "confidence": { "enum": ["source_observed", "best_effort"] },
+        "supportedControls": { "type": "array", "uniqueItems": true, "items": { "enum": ["open_terminal", "stop"] } }
+      }
+    }
+  }
+}
